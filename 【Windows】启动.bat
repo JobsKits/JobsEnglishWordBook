@@ -1,23 +1,23 @@
 @echo off
 rem Jobs EnglishWordBook: prepare a project-local venv and run. No system packages are changed.
-setlocal
+setlocal DisableDelayedExpansion
 chcp 65001 >nul
 echo Jobs EnglishWordBook - run
 echo Project-local .venv only. Missing dependencies: Enter to install; any character to cancel.
 echo Output: dist with timestamp. Log: %%TEMP%%\JobsEnglishWordBook-run.log
-echo Press any key to continue, or Ctrl+C to cancel.
-pause >nul
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -Command "if ([Console]::IsInputRedirected) { exit 1 }; [Console]::Write('Press Enter to continue, or Ctrl+C to cancel. '); $answer = [Console]::ReadLine(); if ($null -eq $answer -or $answer.Length -ne 0) { exit 1 }; exit 0"
+if errorlevel 1 exit /b 1
 where py >nul 2>nul
 if errorlevel 1 goto use_python
 py -3 -c "import sys,venv; assert sys.version_info >= (3,11)" >nul 2>nul
 if errorlevel 1 goto use_python
-py -3 "%~dp0JobsEnglishWordBook\scriptsootstrap.py" run
+py -3 "%~dp0JobsEnglishWordBook\scripts\bootstrap.py" run
 set "RESULT=%ERRORLEVEL%"
 goto finish
 :use_python
 python -c "import sys,venv; assert sys.version_info >= (3,11)" >nul 2>nul
 if errorlevel 1 goto missing
-python "%~dp0JobsEnglishWordBook\scriptsootstrap.py" run
+python "%~dp0JobsEnglishWordBook\scripts\bootstrap.py" run
 set "RESULT=%ERRORLEVEL%"
 goto finish
 :missing

@@ -47,9 +47,9 @@ Mac 可直接双击外层 `./JobsEnglishWordBook.app` 快捷入口，或打开 `
 | 入口 | 平台 | 行为 |
 | --- | --- | --- |
 | `./【MacOS】启动.command` | macOS | 展示说明、回车确认，检查 Python 后启动 |
-| `./【Windows】启动.bat` | Windows | 展示说明、按键确认，检查 Python 后启动 |
+| `./【Windows】启动.bat` | Windows | 展示说明、空行回车确认，检查 Python 后启动 |
 | `./【MacOS】📦生成dmg.command` | macOS | 本机生成 `.app` 和 `.dmg` |
-| `./【Windows】📦生成exe.bat` | Windows | 本机生成包含运行时的单文件 `.exe` |
+| `./【Windows】📦生成exe.bat` | Windows | 空行回车确认后生成包含运行时的单文件 `.exe` |
 
 源码和构建要求 Python 3.11+；当前实际验证版本为 Python 3.14、PySide6 6.11.2。当前 Qt macOS 依赖要求 macOS 13+；Windows 建议 Windows 10/11 64 位。Mac 构建按本机架构生成，当前产物为 Apple Silicon arm64；Intel Mac 需在 Intel Mac 上重新构建。
 
