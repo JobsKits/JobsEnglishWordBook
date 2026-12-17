@@ -26,5 +26,5 @@ goto finish
 echo Install Python 3.11 or newer from https://www.python.org/downloads/
 set "RESULT=1"
 :finish
-echo Exit code: %RESULT%
+powershell.exe -NoLogo -NoProfile -NonInteractive -Command "$n=$env:RESULT; $color=if($n -eq '0'){'Green'}else{'Red'}; if([Console]::IsOutputRedirected -or (Test-Path Env:NO_COLOR) -or $env:PLAIN_OUTPUT -eq '1' -or $env:TERM -eq 'dumb'){Write-Host ('Exit code: '+$n+'')}else{Write-Host 'Exit code: ' -NoNewline; Write-Host $n -ForegroundColor $color}" || echo Exit code: %RESULT%
 exit /b %RESULT%

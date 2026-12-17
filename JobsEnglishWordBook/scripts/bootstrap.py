@@ -739,6 +739,74 @@ def confirm_required_install(message):
         raise SystemExit("已取消依赖安装，停止当前流程。")
 
 
+def jobs_package_source(official, mirror, sample, marker):
+    """仅读取出口地区，测公共索引后再安装一次，保持原有版本锁和校验。"""
+    import time
+
+    def fetch(url, limit):
+        try:
+            response = subprocess.run(
+                ["curl", "-q", "-fsSL", "--proto", "=https", "--proto-redir", "=https",
+                 "--connect-timeout", "2", "--max-time", "4", "--max-filesize", str(limit), url],
+                capture_output=True, timeout=6,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return b""
+        if response.returncode in (130, -2):
+            raise KeyboardInterrupt
+        return response.stdout if not response.returncode else b""
+
+    region = os.getenv("JOBS_DOWNLOAD_REGION", "").upper()
+    if not region:
+        trace = fetch("https://www.cloudflare.com/cdn-cgi/trace", 4096)
+        codes = [row[4:] for row in trace.splitlines() if row.startswith(b"loc=")]
+        region = codes[0].decode("ascii", "replace") if len(codes) == 1 else ""
+    if region != "OVERSEAS" and (len(region) != 2 or not region.isascii() or not region.isalpha() or region in ("XX", "T1")):
+        region = "unknown"
+    best, fastest = "", 0
+    for origin in ((mirror, official) if region == "CN" else (official,)):
+        start = time.monotonic()
+        payload = fetch(origin + sample, 1048576)
+        elapsed = max(time.monotonic() - start, 0.001)
+        if marker not in payload:
+            continue
+        speed = len(payload) / elapsed
+        if speed > fastest:
+            best, fastest = origin, speed
+        if speed >= 32768 or (len(payload) < 16384 and elapsed < 1):
+            break
+    display_source = best or "未取得有效样本，沿用原配置"
+    if (best.startswith(("https://", "http://")) and sys.stderr and sys.stderr.isatty()
+            and "NO_COLOR" not in os.environ and os.getenv("TERM") not in (None, "", "dumb")
+            and os.getenv("PLAIN_OUTPUT") != "1" and os.getenv("IS_SOURCETREE_RUNTIME") != "1"
+            and not any(key.upper().startswith(("SOURCETREE", "SOURCE_TREE")) for key in os.environ)):
+        display_source = f"\033[34;4m{best}\033[0m"
+    print(f"下载出口 {region} · {display_source}", file=sys.stderr)
+    return best
+
+
+def jobs_pip_args(python):
+    if any(key in os.environ for key in (
+        "PIP_CONFIG_FILE", "PIP_INDEX_URL", "PIP_EXTRA_INDEX_URL", "PIP_FIND_LINKS", "PIP_NO_INDEX",
+        "PIP_PROXY", "PIP_TRUSTED_HOST", "UV_INDEX", "UV_DEFAULT_INDEX", "UV_INDEX_URL", "UV_OFFLINE",
+    )):
+        return []
+    try:
+        config = subprocess.run([str(python), "-I", "-B", "-m", "pip", "config", "list"],
+                                capture_output=True, timeout=8)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    if config.returncode in (130, -2):
+        raise KeyboardInterrupt
+    if config.returncode or any(key in config.stdout.lower() for key in (
+        b"index-url", b"no-index", b"find-links", b"trusted-host", b"proxy",
+    )):
+        return []
+    index = jobs_package_source("https://pypi.org/simple", "https://pypi.tuna.tsinghua.edu.cn/simple",
+                                "/pip/", b".whl")
+    return ["--index-url", index + "/"] if index else []
+
+
 def main():
     global ACTION
     parser = argparse.ArgumentParser(description=__doc__)
@@ -760,7 +828,7 @@ def main():
         print("依赖检测失败：\n" + test.stderr.strip(), flush=True)
         confirm_required_install("需要联网补齐工程依赖")
         package = str(ROOT) + ("[build]" if args.action == "build" else "")
-        call([str(python), "-m", "pip", "install", "-e", package])
+        call([str(python), "-m", "pip", "install", *jobs_pip_args(python), "-e", package])
         call([str(python), "-c", ";".join(f"import {m}" for m in modules)])
     if args.action == "build":
         call([str(python), str(ROOT / "scripts/build.py")])

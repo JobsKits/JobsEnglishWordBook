@@ -1,5 +1,7 @@
 # Jobs EnglishWordBook · 分级英语词典
 
+![Language Python](https://img.shields.io/badge/language-Python-0f766e) ![Subject English](https://img.shields.io/badge/subject-English-0369a1)
+
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->
