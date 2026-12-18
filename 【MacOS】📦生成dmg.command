@@ -3,7 +3,7 @@
 # 首先展示说明并等待回车；缺失依赖需要另行选择安装；Ctrl+C 取消。
 # shell: zsh
 # 展示运行范围并等待确认，确认前不写入文件。
-# 仅渲染自述：标题红色加粗，编号正文蓝色常规字重；非彩色终端输出纯文本。
+# 仅渲染自述：标题与正文使用绿色；非彩色终端输出纯文本。
 # >>> Jobs terminal style protection v1 >>>
 # 临时保护当前终端配色，业务进程自行管理原有退出清理。
 jobs_terminal_style_run() {
@@ -442,19 +442,22 @@ jobs_intro_style() {
       title = (!numbered && (role == "title" || heading))
       if (role == "auto" && !seen && !numbered) title = 1
       if ($0 !~ /^[[:space:]]*[=━─-]+[[:space:]]*$/) seen = 1
-      printf "%s%s%s\n", esc (title ? "[1;31m" : "[0;34m"), $0, esc "[0m"
+      printf "%s%s%s\n", esc (title ? "[1;32m" : "[0;32m"), $0, esc "[0m"
     }
   '
 }
 show_script_intro_and_wait() {
     print -r -- "Jobs EnglishWordBook · build" | jobs_intro_style body
-    print -r -- "仅使用工程内 .venv；缺失依赖时回车联网安装，任意字符取消，不升级系统环境。" | jobs_intro_style body
+    print -r -- "仅使用工程内 .venv；缺失依赖时回车联网安装，不升级系统环境。" | jobs_intro_style body
     print -r -- "构建产物：当前目录 dist/YYYY.MM.DD HH-mm-ss；日志：系统临时目录 JobsEnglishWordBook-build.log。" | jobs_intro_style body
-    print -r -- "按回车继续，Ctrl+C 取消。" | jobs_intro_style body | jobs_prompt_filter
     [[ -t 0 ]] || { print -u2 -- "请在终端中运行以完成确认。"; exit 1; }
-    print '构建产物按本机年月日时分秒保存到 dist/YYYY.MM.DD HH-mm-ss/（例如 2020.06.04 12-23-21），同次构建共用一个时间目录。' | jobs_intro_style body
     print '打包前清理旧 dist；成功后在第一层更新产物快捷方式、打开目录并启动本机软件。' | jobs_intro_style body
-    read -r reply
+    local intro_input
+    while true; do
+      jobs_prompt_output printf '%s' '按回车继续，Ctrl+C 取消。'
+      IFS= read -r intro_input || exit 130
+      [[ -z "$intro_input" ]] && break
+    done
 }
 # 确认后设置路径和日志。
 initialize() {

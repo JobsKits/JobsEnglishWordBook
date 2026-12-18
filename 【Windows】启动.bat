@@ -2,10 +2,7 @@
 rem Jobs EnglishWordBook: prepare a project-local venv and run. No system packages are changed.
 setlocal DisableDelayedExpansion
 chcp 65001 >nul
-echo Jobs EnglishWordBook - run
-echo Project-local .venv only. Missing dependencies: Enter to install; any character to cancel.
-echo Output: dist with timestamp. Log: %%TEMP%%\JobsEnglishWordBook-run.log
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -Command "if ([Console]::IsInputRedirected) { exit 1 }; [Console]::Write('Press Enter to continue, or Ctrl+C to cancel. '); $answer = [Console]::ReadLine(); if ($null -eq $answer -or $answer.Length -ne 0) { exit 1 }; exit 0"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -Command "$s=@{}; if (-not [Console]::IsOutputRedirected -and -not (Test-Path Env:NO_COLOR) -and $env:TERM -ne 'dumb' -and $env:PLAIN_OUTPUT -ne '1') { $s.ForegroundColor='Green' }; Write-Host @s 'Jobs EnglishWordBook · 运行。仅在项目内准备 Python 依赖。日志在 %%TEMP%%\JobsEnglishWordBook-run.log。'; if ([Console]::IsInputRedirected) { exit 1 }; do { [Console]::Write('按回车继续，Ctrl+C 取消。'); $answer=[Console]::ReadLine(); if ($null -eq $answer) { exit 1 } } until ($answer.Length -eq 0); exit 0"
 if errorlevel 1 exit /b 1
 where py >nul 2>nul
 if errorlevel 1 goto use_python
